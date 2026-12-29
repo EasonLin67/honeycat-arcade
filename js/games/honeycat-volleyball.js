@@ -329,26 +329,29 @@ window.MiniArcadeGames.honeyCatVolleyball = {
             master: {
                 label: "極限",
                 labelEn: "Master",
-                // 頂尖人類選手等級的反應與體能：強攻精準、懂攔網與調動，但存在真實反應延遲、撲球硬直與騙跳破綻
-                speedScale: 0.96,
-                reactionInterval: 0.095,
-                perceptionDelay: 0.135,
-                diveRecoveryDelay: 0.21,
-                errorRange: 10,
-                jumpChance: 0.96,
-                spikeChance: 0.94,
-                diveChance: 0.88,
+                // 移動速度與玩家相同，其餘判斷與出手機會採用理論上限。
+                speedScale: 1,
+                reactionInterval: 0,
+                perceptionDelay: 0,
+                diveRecoveryDelay: 0,
+                actionCooldownScale: 0,
+                errorRange: 0,
+                jumpChance: 1,
+                spikeChance: 1,
+                diveChance: 1,
                 smartPrediction: true,
                 smartTiming: true,
                 smartSpike: true,
                 aimAtWeakSpot: true,
+                perfectAim: true,
                 netBlock: true,
-                netBlockChance: 0.72,
+                netBlockChance: 1,
                 jumpServe: true,
-                spikePowerScale: 1.18,
-                servePowerScale: 1.12,
-                ballSpeedScale: 1.18,
+                spikePowerScale: 1.35,
+                servePowerScale: 1.35,
+                ballSpeedScale: 1.35,
                 dynamicDefense: true,
+                anticipateDropShots: true,
                 predictBounces: true
             }
         };
@@ -1107,7 +1110,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
             sideTouchOwner = null;
             sideTouchCount = 0;
             rallyExchangeCount = 0;
-            aiDecisionTimer = 0.08;
+            aiDecisionTimer = difficulty === "master" ? 0 : 0.08;
             aiPerceptionTimer = 0;
             aiDiveRecoveryTimer = 0;
             aiTargetX = worldWidth - 205;
@@ -1710,8 +1713,10 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                     if (outcome.landX < 105 || outcome.landX > netX - 115) {
                         score += 22;
                     }
-                    // 微量隨機變化，避免每次完全機械重複
-                    score += (Math.random() - 0.5) * 18;
+                    if (!preset.perfectAim) {
+                        // 微量隨機變化，避免較低難度每次完全機械重複
+                        score += (Math.random() - 0.5) * 18;
+                    }
                 } else {
                     // 挑戰難度：避開掛網並偏好較快、較有攻擊性的扣球
                     score -= outcome.timeToLand * 135;
@@ -1816,6 +1821,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
 
         function computeAiControl(deltaSeconds) {
             const preset = difficultyPresets[difficulty];
+            const cooldownScale = preset.actionCooldownScale ?? 1;
             aiDecisionTimer -= deltaSeconds;
             aiPerceptionTimer = Math.max(0, aiPerceptionTimer - deltaSeconds);
             aiDiveRecoveryTimer = Math.max(
@@ -1912,7 +1918,18 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                 } else if (preset.dynamicDefense) {
                     // 依玩家位置動態調整防守重心：玩家壓網時 AI 前移防短球／斜殺（露出後場），玩家退後時 AI 退防（露出網前）
                     const playerNearNet = leftCat.x > netX - 160;
-                    const homeX = playerNearNet ? netX + 168 : netX + 245;
+                    const homeX = preset.anticipateDropShots
+                        ? netX +
+                          205 -
+                          clamp(
+                              (leftCat.x - (netX - 250)) / 220,
+                              0,
+                              1
+                          ) *
+                              80
+                        : playerNearNet
+                            ? netX + 168
+                            : netX + 245;
                     aiTargetX = clamp(
                         homeX + aiErrorOffset * 0.35,
                         bounds.minX,
@@ -1951,7 +1968,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                     Math.abs(rightCat.x - (ball.x + 18)) < 26
                 ) {
                     tryJump(rightCat);
-                    aiJumpCooldown = 0.24;
+                    aiJumpCooldown = 0.24 * cooldownScale;
                 }
             }
 
@@ -1978,10 +1995,10 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                 if (shouldBlockNet) {
                     if (Math.random() < (preset.netBlockChance ?? 0.65)) {
                         tryJump(rightCat);
-                        aiJumpCooldown = 0.36;
-                        aiBlockCooldown = 0.85;
+                        aiJumpCooldown = 0.36 * cooldownScale;
+                        aiBlockCooldown = 0.85 * cooldownScale;
                     } else {
-                        aiBlockCooldown = 0.32;
+                        aiBlockCooldown = 0.32 * cooldownScale;
                     }
                 }
 
@@ -2018,9 +2035,9 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                 if (shouldJumpAttack) {
                     if (Math.random() < preset.jumpChance) {
                         tryJump(rightCat);
-                        aiJumpCooldown = 0.28;
+                        aiJumpCooldown = 0.28 * cooldownScale;
                     } else {
-                        aiJumpCooldown = 0.16;
+                        aiJumpCooldown = 0.16 * cooldownScale;
                     }
                 }
 
@@ -2039,19 +2056,19 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                                 aiSpikeMoveDir = bestSpike.h;
                                 aiSpikeAimVertical = bestSpike.v;
                                 tryAction(rightCat, bestSpike.h);
-                                aiSpikeCooldown = 0.26;
+                                aiSpikeCooldown = 0.26 * cooldownScale;
                             } else {
                                 // 所有殺球角度都過不了網時，不盲目扣殺避免掛網自爆
-                                aiSpikeCooldown = 0.14;
+                                aiSpikeCooldown = 0.14 * cooldownScale;
                             }
                         } else {
                             aiSpikeMoveDir = -1;
                             aiSpikeAimVertical = ball.x < netX + 160 ? 1 : -1;
                             tryAction(rightCat, -1);
-                            aiSpikeCooldown = 0.25;
+                            aiSpikeCooldown = 0.25 * cooldownScale;
                         }
                     } else {
-                        aiSpikeCooldown = 0.16;
+                        aiSpikeCooldown = 0.16 * cooldownScale;
                     }
                 }
 
@@ -2106,11 +2123,11 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                             Math.random() < preset.diveChance
                         ) {
                             tryAction(rightCat, diveDir);
-                            aiDiveCooldown = 0.56;
+                            aiDiveCooldown = 0.56 * cooldownScale;
                             aiDiveRecoveryTimer =
                                 diveDuration + preset.diveRecoveryDelay;
                         } else {
-                            aiDiveCooldown = 0.18;
+                            aiDiveCooldown = 0.18 * cooldownScale;
                         }
                     }
                 }
