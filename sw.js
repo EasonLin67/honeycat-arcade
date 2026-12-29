@@ -9,7 +9,7 @@
  */
 
 const CACHE_PREFIX = "mini-arcade-";
-const CACHE_NAME = `${CACHE_PREFIX}v30`;
+const CACHE_NAME = `${CACHE_PREFIX}v31`;
 const NETWORK_TIMEOUT_MS = 4500;
 
 const PRECACHE_ASSETS = [
@@ -27,6 +27,7 @@ const PRECACHE_ASSETS = [
     "./games/tetris/index.html",
     "./games/flappy-sky/index.html",
     "./games/honeycat-volleyball/index.html",
+    "./games/honeycat-volleyball/share.html",
     "./assets/icons/favicon.svg",
     "./assets/icons/logo-app-icon.svg",
     "./assets/icons/logo-icon-light.svg",
@@ -42,6 +43,7 @@ const PRECACHE_ASSETS = [
     "./css/games/tetris.css",
     "./css/games/flappy-sky.css",
     "./css/games/honeycat-volleyball.css",
+    "./css/games/honeycat-volleyball-share.css",
     "./js/storage.js",
     "./js/i18n.js",
     "./js/audio.js",
@@ -58,6 +60,7 @@ const PRECACHE_ASSETS = [
     "./js/games/tetris.js",
     "./js/games/flappy-sky.js",
     "./js/games/honeycat-volleyball.js",
+    "./js/games/honeycat-volleyball-share.js",
     "./js/app.js",
     "./js/footer.js",
     "./js/suggestion.js"

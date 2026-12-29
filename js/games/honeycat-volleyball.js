@@ -240,6 +240,8 @@ window.MiniArcadeGames.honeyCatVolleyball = {
         const maxTouchesPerSide = 3;
         const servePauseDuration = 0.55;
         const scorePauseDuration = 1.25;
+        // Bump this when computer behavior changes.
+        const computerVersion = "1.0.0";
 
         const difficultyPresets = {
             superEasy: {
@@ -381,6 +383,15 @@ window.MiniArcadeGames.honeyCatVolleyball = {
         const scoreboard = document.createElement("span");
         const canvas = document.createElement("canvas");
         const statusElement = document.createElement("p");
+        const sharePanel = document.createElement("section");
+        const shareHeading = document.createElement("h3");
+        const shareDescription = document.createElement("p");
+        const shareNameLabel = document.createElement("label");
+        const shareNameInput = document.createElement("input");
+        const shareActions = document.createElement("div");
+        const shareLink = document.createElement("a");
+        const copyShareLinkButton = document.createElement("button");
+        const shareFeedback = document.createElement("p");
         const controls = document.createElement("div");
         const moveGroup = document.createElement("div");
         const actionGroup = document.createElement("div");
@@ -466,6 +477,78 @@ window.MiniArcadeGames.honeyCatVolleyball = {
             })),
             targetScore
         );
+
+        sharePanel.className = "honeycat-volleyball-share";
+        sharePanel.hidden = true;
+        shareHeading.textContent = isEn() ? "Share match result" : "分享本場戰績";
+        shareDescription.textContent = isEn()
+            ? "Choose a display name, then open the result page to download an image or save it as PDF."
+            : "設定顯示名稱後開啟戰績頁，可下載圖片或列印／儲存為 PDF。";
+        shareNameLabel.className = "honeycat-volleyball-label";
+        shareNameLabel.htmlFor = "honeyCatVolleyballShareName";
+        shareNameLabel.textContent = isEn() ? "Name" : "顯示名稱";
+        shareNameInput.id = "honeyCatVolleyballShareName";
+        shareNameInput.className = "honeycat-volleyball-share-name";
+        shareNameInput.type = "text";
+        shareNameInput.maxLength = 24;
+        shareNameInput.autocomplete = "nickname";
+        shareNameInput.value = isEn() ? "Honeycat Player" : "蜂蜜貓玩家";
+        shareActions.className = "honeycat-volleyball-share-actions";
+        shareLink.className = "honeycat-volleyball-share-link";
+        shareLink.target = "_blank";
+        shareLink.rel = "noopener";
+        shareLink.textContent = isEn() ? "Open result page" : "開啟戰績分享頁";
+        copyShareLinkButton.type = "button";
+        copyShareLinkButton.className = "honeycat-volleyball-share-copy";
+        copyShareLinkButton.textContent = isEn() ? "Copy result URL" : "複製戰績網址";
+        shareFeedback.className = "honeycat-volleyball-share-feedback";
+        shareFeedback.setAttribute("aria-live", "polite");
+
+        function getShareUrl() {
+            const result = {
+                name: shareNameInput.value.trim() ||
+                    (isEn() ? "Honeycat Player" : "蜂蜜貓玩家"),
+                honeycatScore: leftScore,
+                opponentScore: rightScore,
+                mode: gameMode,
+                difficulty: gameMode === "cpu" ? difficulty : null,
+                computerVersion: gameMode === "cpu" ? computerVersion : null,
+                language: isEn() ? "en" : "zh-Hant"
+            };
+            const url = new URL(
+                "games/honeycat-volleyball/share.html",
+                window.location.href
+            );
+            url.searchParams.set("result", JSON.stringify(result));
+            return url.href;
+        }
+
+        function updateShareUrl() {
+            shareLink.href = getShareUrl();
+        }
+
+        shareNameInput.addEventListener("input", updateShareUrl);
+        copyShareLinkButton.addEventListener("click", async () => {
+            try {
+                await navigator.clipboard.writeText(getShareUrl());
+                shareFeedback.textContent = isEn()
+                    ? "Result URL copied."
+                    : "戰績網址已複製。";
+            } catch (error) {
+                shareFeedback.textContent = isEn()
+                    ? "Could not copy the URL. Open the result page and copy it there."
+                    : "無法複製網址，請開啟戰績分享頁後再複製。";
+                console.error("Honeycat Arcade: Unable to copy volleyball result URL.", error);
+            }
+        });
+        sharePanel.append(
+            shareHeading,
+            shareDescription,
+            shareNameLabel,
+            shareNameInput
+        );
+        shareActions.append(shareLink, copyShareLinkButton);
+        sharePanel.append(shareActions, shareFeedback);
 
         keyboardSettingsButton.type = "button";
         keyboardSettingsButton.className = "honeycat-volleyball-keyboard-button";
@@ -704,6 +787,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
         wrapper.appendChild(toolbar);
         wrapper.appendChild(canvas);
         wrapper.appendChild(statusElement);
+        wrapper.appendChild(sharePanel);
         wrapper.appendChild(controls);
         wrapper.appendChild(keyboardSettingsPanel);
         wrapper.appendChild(keyboardSettingsButton);
@@ -1052,6 +1136,8 @@ window.MiniArcadeGames.honeyCatVolleyball = {
             leftScore = 0;
             rightScore = 0;
             matchOver = false;
+            sharePanel.hidden = true;
+            shareFeedback.textContent = "";
             paused = false;
             hitStopTimer = 0;
             shakeTimer = 0;
@@ -1135,6 +1221,8 @@ window.MiniArcadeGames.honeyCatVolleyball = {
             ) {
                 matchOver = true;
                 rallyTimer = 0;
+                updateShareUrl();
+                sharePanel.hidden = false;
                 const winnerText =
                     winner === "left"
                         ? (isEn() ? "Honeycat wins the match!" : "蜂蜜貓贏得比賽！")
@@ -4094,6 +4182,11 @@ window.MiniArcadeGames.honeyCatVolleyball = {
             handleDifficultyChange
         );
         targetField.select.addEventListener("change", handleTargetChange);
+        sharePanel.addEventListener("click", event => {
+            if (event.target === shareLink) {
+                updateShareUrl();
+            }
+        });
 
         updateHud();
         api.updateScore(0);

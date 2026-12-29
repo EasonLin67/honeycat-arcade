@@ -300,6 +300,86 @@
     text-align: center;
 }
 
+.honeycat-volleyball-share {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    width: min(100%, 560px);
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--surface);
+    text-align: center;
+}
+
+.honeycat-volleyball-share[hidden] {
+    display: none;
+}
+
+.honeycat-volleyball-share h3,
+.honeycat-volleyball-share p {
+    margin: 0;
+}
+
+.honeycat-volleyball-share h3 {
+    color: var(--text-primary);
+    font-size: 16px;
+}
+
+.honeycat-volleyball-share > p:not(.honeycat-volleyball-share-feedback) {
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.honeycat-volleyball-share-name {
+    width: min(100%, 280px);
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-solid);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.honeycat-volleyball-share-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.honeycat-volleyball-share-link,
+.honeycat-volleyball-share-copy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-solid);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.honeycat-volleyball-share-link:hover,
+.honeycat-volleyball-share-copy:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.honeycat-volleyball-share-feedback {
+    min-height: 1em;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
 /* =========================================
    Grouped Two-Thumb Touch Controls
    左側移動組（← / →）與右側動作組（跳躍 / 撲・殺）
