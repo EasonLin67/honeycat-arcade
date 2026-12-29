@@ -241,7 +241,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
         const servePauseDuration = 0.55;
         const scorePauseDuration = 1.25;
         // Bump this when computer behavior changes.
-        const computerVersion = "1.0.0";
+        const computerVersion = "1.1.0";
 
         const difficultyPresets = {
             superEasy: {
